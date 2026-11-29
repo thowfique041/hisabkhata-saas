@@ -437,22 +437,24 @@ function Pos() {
                         setLines((ls) => ls.map((x, j) => (j === i ? { ...x, quantity: v } : x)))
                       }
                     />
-                    <Input
-                      className="num h-8 w-24 text-xs coarse:h-10"
-                      placeholder={p.discount}
-                      inputMode="decimal"
-                      value={l.discount === '0' ? '' : l.discount}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) =>
-                        /^\d{0,9}(\.\d{0,2})?$/.test(e.target.value) &&
-                        setLines((ls) =>
-                          ls.map((x, j) =>
-                            j === i ? { ...x, discount: e.target.value || '0' } : x,
-                          ),
-                        )
-                      }
-                      aria-label={p.discountOn(l.name)}
-                    />
+                    {can(PERMISSIONS.SALE_DISCOUNT) && (
+                      <Input
+                        className="num h-8 w-24 text-xs coarse:h-10"
+                        placeholder={p.discount}
+                        inputMode="decimal"
+                        value={l.discount === '0' ? '' : l.discount}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) =>
+                          /^\d{0,9}(\.\d{0,2})?$/.test(e.target.value) &&
+                          setLines((ls) =>
+                            ls.map((x, j) =>
+                              j === i ? { ...x, discount: e.target.value || '0' } : x,
+                            ),
+                          )
+                        }
+                        aria-label={p.discountOn(l.name)}
+                      />
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -479,18 +481,20 @@ function Pos() {
       </div>
 
       <div className="space-y-3 border-t p-3 sm:p-4">
-        <button
-          type="button"
-          className="flex w-full items-center justify-between text-xs text-muted-foreground hover:text-foreground coarse:min-h-11 coarse:text-sm"
-          onClick={() => setShowAdjust((v) => !v)}
-          aria-expanded={showAdjust}
-        >
-          {p.discountAndTax}
-          <ChevronDown
-            className={cn('size-3.5 transition-transform', showAdjust && 'rotate-180')}
-          />
-        </button>
-        {showAdjust && (
+        {can(PERMISSIONS.SALE_DISCOUNT) && (
+          <button
+            type="button"
+            className="flex w-full items-center justify-between text-xs text-muted-foreground hover:text-foreground coarse:min-h-11 coarse:text-sm"
+            onClick={() => setShowAdjust((v) => !v)}
+            aria-expanded={showAdjust}
+          >
+            {p.discountAndTax}
+            <ChevronDown
+              className={cn('size-3.5 transition-transform', showAdjust && 'rotate-180')}
+            />
+          </button>
+        )}
+        {showAdjust && can(PERMISSIONS.SALE_DISCOUNT) && (
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs text-muted-foreground">
               {p.orderDiscount}
