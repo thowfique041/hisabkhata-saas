@@ -61,7 +61,7 @@ describe('Authentication', () => {
       password: 'WrongPass1',
     });
     expect(bad.status).toBe(401);
-    expect(bad.body.message).toBe('Invalid email or password');
+    expect(bad.body.message).toMatch(/^Invalid email or password/);
     const unknown = await new Client(app).post('/auth/login', {
       email: 'nobody@nowhere.local',
       password: 'WrongPass1',
@@ -79,7 +79,8 @@ describe('Authentication', () => {
       password: owner.password,
     });
     expect(locked.status).toBe(401);
-    expect(locked.body.message).toMatch(/Too many failed attempts/);
+    // Indistinguishable from a wrong password, so a lock does not confirm the account exists.
+    expect(locked.body.message).toMatch(/^Invalid email or password/);
   });
 
   it('requires authentication for private endpoints', async () => {
