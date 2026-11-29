@@ -149,7 +149,10 @@ export const updateMembershipSchema = z.object({
 export const roleSchema = z.object({
   name: z.string().trim().min(2).max(40),
   description: optionalText(200),
-  permissions: z.array(z.enum(ALL_PERMISSIONS as [string, ...string[]])).min(1),
+  permissions: z
+    .array(z.enum(ALL_PERMISSIONS as [string, ...string[]]))
+    .min(1)
+    .max(ALL_PERMISSIONS.length),
 });
 
 // ---------- inventory ----------
@@ -268,7 +271,14 @@ export const createSaleSchema = z.object({
 export type CreateSaleInput = z.infer<typeof createSaleSchema>;
 
 export const refundSaleSchema = z.object({
-  items: z.array(z.object({ saleItemId: id, quantity: qty })).min(1),
+  items: z
+    .array(z.object({ saleItemId: id, quantity: qty }))
+    .min(1)
+    .max(200)
+    // Each sale line may appear once per return; repeats would be checked against stale totals.
+    .refine((items) => new Set(items.map((i) => i.saleItemId)).size === items.length, {
+      message: 'Each item can only be listed once per return',
+    }),
   method: z.enum(PAYMENT_METHODS).default('CASH'),
   reason: optionalText(300),
 });
@@ -341,7 +351,7 @@ export const planSchema = z.object({
   maxProducts: z.number().int().min(-1),
   maxEmployees: z.number().int().min(-1),
   trialDays: z.number().int().min(0).max(90).default(0),
-  features: z.array(z.enum(PLAN_FEATURES)).default([]),
+  features: z.array(z.enum(PLAN_FEATURES)).max(PLAN_FEATURES.length).default([]),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().default(0),
 });
