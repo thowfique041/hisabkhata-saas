@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Param, Patch, Post, Put } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   inviteEmployeeSchema,
@@ -7,8 +7,8 @@ import {
   roleSchema,
   updateMembershipSchema,
 } from '@hisabkhata/shared';
-import { RequirePermissions, Tenant, ZBody } from '../../common/decorators';
-import type { TenantContext } from '../../common/types';
+import { CurrentUser, RequirePermissions, Tenant, ZBody } from '../../common/decorators';
+import type { AuthUser, TenantContext } from '../../common/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TeamService } from './team.service';
 
@@ -29,13 +29,20 @@ export class TeamController {
   @Post('employees')
   @RequirePermissions(PERMISSIONS.EMPLOYEE_MANAGE)
   async invite(@Tenant() t: TenantContext, @ZBody(inviteEmployeeSchema) body: any) {
-    const me = await this.prisma.user.findUniqueOrThrow({ where: { id: t.userId }, select: { name: true } });
+    const me = await this.prisma.user.findUniqueOrThrow({
+      where: { id: t.userId },
+      select: { name: true },
+    });
     return this.team.invite(t, body, me.name);
   }
 
   @Patch('employees/:id')
   @RequirePermissions(PERMISSIONS.EMPLOYEE_MANAGE)
-  update(@Tenant() t: TenantContext, @Param('id') id: string, @ZBody(updateMembershipSchema) body: any) {
+  update(
+    @Tenant() t: TenantContext,
+    @Param('id') id: string,
+    @ZBody(updateMembershipSchema) body: any,
+  ) {
     return this.team.update(t, id, body);
   }
 
@@ -43,6 +50,19 @@ export class TeamController {
   @RequirePermissions(PERMISSIONS.EMPLOYEE_MANAGE)
   remove(@Tenant() t: TenantContext, @Param('id') id: string) {
     return this.team.remove(t, id);
+  }
+
+  /** Invitee side: any signed-in user, acting only on invitations addressed to them. */
+  @HttpCode(200)
+  @Post('invitations/:id/accept')
+  accept(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    return this.team.acceptInvitation(u.id, id);
+  }
+
+  @HttpCode(200)
+  @Post('invitations/:id/decline')
+  decline(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    return this.team.declineInvitation(u.id, id);
   }
 
   @Get('roles')

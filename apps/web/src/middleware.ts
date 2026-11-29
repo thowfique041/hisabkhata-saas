@@ -20,6 +20,7 @@ const PRIVATE = [
   '/subscription',
   '/profile',
   '/onboarding',
+  '/accept-invite',
   '/super-admin',
 ];
 
