@@ -19,6 +19,19 @@ export class AppConfig {
     return this.get('NODE_ENV') === 'test';
   }
 
+  /** Resolved store for security-relevant rate limits. */
+  get rateLimitStore(): 'redis' | 'memory' {
+    const choice = this.get('RATE_LIMIT_STORE');
+    if (choice !== 'auto') return choice;
+    const url = this.get('REDIS_URL');
+    const local = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(url);
+    return this.isProd && !local ? 'redis' : 'memory';
+  }
+
+  get apiDocsEnabled(): boolean {
+    return this.get('API_DOCS_ENABLED') ?? !this.isProd;
+  }
+
   get corsOrigins(): string[] {
     return this.get('CORS_ORIGINS')
       .split(',')

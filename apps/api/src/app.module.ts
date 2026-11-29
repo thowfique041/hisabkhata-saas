@@ -11,6 +11,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { CsrfGuard } from './common/guards/csrf.guard';
 import { AccessGuard } from './common/guards/access.guard';
+import { HybridThrottlerStorage } from './common/throttle/hybrid-throttler.storage';
 import { CoreModule } from './modules/core/core.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { MailModule } from './modules/mail/mail.module';
@@ -81,10 +82,15 @@ class AppConfigModule {}
         autoLogging: { ignore: (req) => req.url === '/api/health' },
       },
     }),
-    ThrottlerModule.forRoot({
-      throttlers: [{ ttl: 60_000, limit: 300 }],
-      // Integration tests hammer auth endpoints from one IP; rate limiting has its own test.
-      skipIf: () => process.env.NODE_ENV === 'test' && process.env.THROTTLE_IN_TESTS !== '1',
+    ThrottlerModule.forRootAsync({
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) => ({
+        throttlers: [{ ttl: 60_000, limit: 300 }],
+        // Shared Redis counters for the tight auth limits; see HybridThrottlerStorage.
+        storage: new HybridThrottlerStorage(config),
+        // Integration tests hammer auth endpoints from one IP; rate limiting has its own test.
+        skipIf: () => process.env.NODE_ENV === 'test' && process.env.THROTTLE_IN_TESTS !== '1',
+      }),
     }),
     PrismaModule,
     CoreModule,

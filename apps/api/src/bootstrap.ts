@@ -18,9 +18,9 @@ export function configureApp(app: INestApplication) {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          // Swagger UI needs inline styles/scripts on /api/docs only.
-          scriptSrc: ["'self'", "'unsafe-inline'"],
-          styleSrc: ["'self'", "'unsafe-inline'"],
+          // Swagger UI needs inline styles/scripts; without it the API serves only JSON and files.
+          scriptSrc: config.apiDocsEnabled ? ["'self'", "'unsafe-inline'"] : ["'self'"],
+          styleSrc: config.apiDocsEnabled ? ["'self'", "'unsafe-inline'"] : ["'self'"],
           imgSrc: ["'self'", 'data:'],
         },
       },
@@ -39,19 +39,22 @@ export function configureApp(app: INestApplication) {
   express.useBodyParser('json', { limit: '1mb' });
   express.useBodyParser('urlencoded', { extended: false, limit: '256kb' });
 
-  const doc = new DocumentBuilder()
-    .setTitle('HisabKhata API')
-    .setDescription(
-      'Multi-tenant inventory, POS and invoicing API. Authenticate with POST /api/auth/token and use the Bearer token, ' +
-        'or sign in through the web app (cookie session). Tenant-scoped endpoints act on the business selected in your session.',
-    )
-    .setVersion('1.0')
-    .addBearerAuth()
-    .addCookieAuth('hk_at')
-    .build();
-  SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, doc), {
-    swaggerOptions: { persistAuthorization: true },
-    customSiteTitle: 'HisabKhata API',
-  });
+  // Swagger lists every route and its schema; keep it off public production deployments.
+  if (config.apiDocsEnabled) {
+    const doc = new DocumentBuilder()
+      .setTitle('HisabKhata API')
+      .setDescription(
+        'Multi-tenant inventory, POS and invoicing API. Authenticate with POST /api/auth/token and use the Bearer token, ' +
+          'or sign in through the web app (cookie session). Tenant-scoped endpoints act on the business selected in your session.',
+      )
+      .setVersion('1.0')
+      .addBearerAuth()
+      .addCookieAuth('hk_at')
+      .build();
+    SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, doc), {
+      swaggerOptions: { persistAuthorization: true },
+      customSiteTitle: 'HisabKhata API',
+    });
+  }
   return app;
 }

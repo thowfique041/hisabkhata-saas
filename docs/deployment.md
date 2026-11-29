@@ -63,25 +63,27 @@ SSLCommerz: create a sandbox store, set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE
 
 ## Environment variable checklist (API)
 
-| Variable                                                                       | Required            | Example / note                                                       |
-| ------------------------------------------------------------------------------ | ------------------- | -------------------------------------------------------------------- |
-| `NODE_ENV`                                                                     | yes                 | `production`                                                         |
-| `APP_URL`                                                                      | yes                 | `https://hisabkhata.vercel.app` (links in emails, payment redirects) |
-| `API_URL`                                                                      | yes                 | `https://hisabkhata-api-2r1d.onrender.com` (payment IPN URL)         |
-| `CORS_ORIGINS`                                                                 | yes                 | comma-separated web origins                                          |
-| `DATABASE_URL`                                                                 | yes                 | Neon pooled URL                                                      |
-| `DIRECT_DATABASE_URL`                                                          | yes                 | Neon direct URL (migrations)                                         |
-| `REDIS_URL`                                                                    | if queues on        | Upstash `rediss://` URL                                              |
-| `QUEUES_ENABLED`                                                               | no                  | `true` (default) / `false`                                           |
-| `JWT_ACCESS_SECRET`                                                            | yes                 | 32+ random characters                                                |
-| `JWT_ACCESS_TTL`                                                               | no                  | `15m`                                                                |
-| `REFRESH_TOKEN_TTL_DAYS`                                                       | no                  | `30`                                                                 |
-| `COOKIE_SAMESITE`                                                              | no                  | `lax`                                                                |
-| `STORAGE_DRIVER`                                                               | yes                 | `cloudinary`                                                         |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`         | yes with Cloudinary |                                                                      |
-| `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | yes for email       | without `SMTP_HOST` emails are not sent                              |
-| `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX`       | optional            |                                                                      |
-| `LOG_LEVEL`                                                                    | no                  | `info`                                                               |
+| Variable                                                                       | Required                           | Example / note                                                                                                           |
+| ------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                                                                     | yes                                | `production`                                                                                                             |
+| `APP_URL`                                                                      | yes                                | `https://hisabkhata.vercel.app` (links in emails, payment redirects)                                                     |
+| `API_URL`                                                                      | yes                                | `https://hisabkhata-api-2r1d.onrender.com` (payment IPN URL)                                                             |
+| `CORS_ORIGINS`                                                                 | yes                                | comma-separated web origins                                                                                              |
+| `DATABASE_URL`                                                                 | yes                                | Neon pooled URL                                                                                                          |
+| `DIRECT_DATABASE_URL`                                                          | yes                                | Neon direct URL (migrations)                                                                                             |
+| `REDIS_URL`                                                                    | if queues or rate limits use Redis | Upstash `rediss://` URL                                                                                                  |
+| `QUEUES_ENABLED`                                                               | no                                 | `true` (default) / `false`                                                                                               |
+| `RATE_LIMIT_STORE`                                                             | recommended                        | `auto` (default: Redis in production), `redis` or `memory`. Auth limits only hold across serverless instances with Redis |
+| `API_DOCS_ENABLED`                                                             | no                                 | Swagger at `/api/docs`; off in production unless `true`                                                                  |
+| `JWT_ACCESS_SECRET`                                                            | yes                                | 32+ random characters                                                                                                    |
+| `JWT_ACCESS_TTL`                                                               | no                                 | `15m`                                                                                                                    |
+| `REFRESH_TOKEN_TTL_DAYS`                                                       | no                                 | `30`                                                                                                                     |
+| `COOKIE_SAMESITE`                                                              | no                                 | `lax`                                                                                                                    |
+| `STORAGE_DRIVER`                                                               | yes                                | `cloudinary`                                                                                                             |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`         | yes with Cloudinary                |                                                                                                                          |
+| `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | yes for email                      | without `SMTP_HOST` emails are not sent                                                                                  |
+| `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX`       | optional                           |                                                                                                                          |
+| `LOG_LEVEL`                                                                    | no                                 | `info`                                                                                                                   |
 
 Web: `API_ORIGIN` only.
 
