@@ -11,3 +11,7 @@ onlyBuiltDependencies:
   - sharp
   - msgpackr-extract
   - unrs-resolver
+# Security patches for transitive dependencies (pnpm audit, Nov 2026).
+overrides:
+  postcss: ">=8.5.23 <9"
+  effect: ">=3.22.1 <4"
