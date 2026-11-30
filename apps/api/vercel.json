@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "cd ../.. && npx -y pnpm@10.28.0 install --frozen-lockfile --prod=false",
-  "buildCommand": "cd ../.. && npx -y pnpm@10.28.0 --filter @hisabkhata/shared build && npx -y pnpm@10.28.0 --filter @hisabkhata/api build && cd apps/api && npx prisma migrate deploy && npx ts-node --transpile-only prisma/seed.ts",
+  "buildCommand": "cd ../.. && npx -y pnpm@10.28.0 --filter @hisabkhata/shared build && npx -y pnpm@10.28.0 --filter @hisabkhata/api build && cd apps/api && sh scripts/vercel-db.sh",
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
