@@ -25,6 +25,7 @@ export const PERMISSIONS = {
   SALE_CREATE: 'sale.create',
   SALE_CANCEL: 'sale.cancel',
   SALE_REFUND: 'sale.refund',
+  SALE_DISCOUNT: 'sale.discount',
   PAYMENT_RECEIVE: 'payment.receive',
 
   INVOICE_VIEW: 'invoice.view',
@@ -66,6 +67,7 @@ export const PERMISSION_GROUPS: { label: string; permissions: Permission[] }[] =
       PERMISSIONS.SALE_CREATE,
       PERMISSIONS.SALE_CANCEL,
       PERMISSIONS.SALE_REFUND,
+      PERMISSIONS.SALE_DISCOUNT,
       PERMISSIONS.PAYMENT_RECEIVE,
       PERMISSIONS.INVOICE_VIEW,
       PERMISSIONS.INVOICE_SEND,
@@ -121,6 +123,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<SystemRole, Permission[]> = {
     P.SALE_CREATE,
     P.SALE_CANCEL,
     P.SALE_REFUND,
+    P.SALE_DISCOUNT,
     P.PAYMENT_RECEIVE,
     P.INVOICE_VIEW,
     P.INVOICE_SEND,

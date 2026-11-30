@@ -20,6 +20,10 @@ import type { ClientMetaInfo } from '../../common/decorators';
 const ARGON_OPTS = { type: argon2.argon2id as 2, memoryCost: 19456, timeCost: 2, parallelism: 1 };
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
+// One message for unknown email, wrong password and a locked account, so the response never
+// reveals which accounts exist (a lock only ever happens to a real account).
+const LOGIN_FAILED =
+  'Invalid email or password. After several failed attempts, sign-in pauses for a few minutes.';
 // Pre-computed hash used to keep login timing similar for unknown emails.
 let dummyHash: string | undefined;
 
@@ -80,10 +84,12 @@ export class AuthService {
     if (!user) {
       dummyHash ??= await this.hashPassword('not-a-real-password-1');
       await argon2.verify(dummyHash, input.password).catch(() => false);
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException(LOGIN_FAILED);
     }
     if (user.lockedUntil && user.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Too many failed attempts. Try again in a few minutes.');
+      // Same work and same answer as a wrong password.
+      await argon2.verify(user.passwordHash, input.password).catch(() => false);
+      throw new UnauthorizedException(LOGIN_FAILED);
     }
     const ok = await argon2.verify(user.passwordHash, input.password).catch(() => false);
     if (!ok) {
@@ -97,7 +103,7 @@ export class AuthService {
         },
       });
       await this.audit.log({ action: 'auth.login_failed', userId: user.id, ...meta });
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException(LOGIN_FAILED);
     }
     if (user.status !== 'ACTIVE') throw new ForbiddenException('This account has been disabled');
     await this.prisma.user.update({

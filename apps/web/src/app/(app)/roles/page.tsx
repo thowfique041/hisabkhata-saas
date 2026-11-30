@@ -32,6 +32,7 @@ const LABEL: Record<string, string> = {
   'sale.create': 'Make sales at the POS',
   'sale.cancel': 'Cancel sales',
   'sale.refund': 'Take returns and refund',
+  'sale.discount': 'Give discounts and change tax at checkout',
   'payment.receive': 'Collect payments on dues',
   'invoice.view': 'See and print invoices',
   'invoice.send': 'Email invoices',
@@ -46,22 +47,47 @@ const LABEL: Record<string, string> = {
   'audit.view': 'See the activity log',
 };
 
-function RoleEditor({ role, groups, onDone }: { role?: any; groups: { label: string; permissions: string[] }[]; onDone: () => void }) {
+function RoleEditor({
+  role,
+  groups,
+  onDone,
+}: {
+  role?: any;
+  groups: { label: string; permissions: string[] }[];
+  onDone: () => void;
+}) {
   const can = useCan();
   const [name, setName] = React.useState(role?.name ?? '');
   const [perms, setPerms] = React.useState<string[]>(role?.permissions ?? []);
   const locked = role?.systemKey === 'OWNER';
-  const save = useAction(() => (role ? api(`/roles/${role.id}`, { method: 'PUT', body: { name, permissions: perms } }) : api('/roles', { method: 'POST', body: { name, permissions: perms } })), {
-    success: role ? 'Role updated' : 'Role created',
-    invalidate: [['/roles'], ['/auth/session']],
-    onSuccess: onDone,
-  });
+  const save = useAction(
+    () =>
+      role
+        ? api(`/roles/${role.id}`, { method: 'PUT', body: { name, permissions: perms } })
+        : api('/roles', { method: 'POST', body: { name, permissions: perms } }),
+    {
+      success: role ? 'Role updated' : 'Role created',
+      invalidate: [['/roles'], ['/auth/session']],
+      onSuccess: onDone,
+    },
+  );
   return (
     <div className="space-y-5 p-4">
-      <Field label="Role name" htmlFor="role-name" hint={role?.systemKey ? 'Built-in role names cannot be changed.' : undefined}>
-        <Input id="role-name" value={name} onChange={(e) => setName(e.target.value)} disabled={!!role?.systemKey} />
+      <Field
+        label="Role name"
+        htmlFor="role-name"
+        hint={role?.systemKey ? 'Built-in role names cannot be changed.' : undefined}
+      >
+        <Input
+          id="role-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          disabled={!!role?.systemKey}
+        />
       </Field>
-      {locked && <p className="text-sm text-muted-foreground">Owners always have every permission.</p>}
+      {locked && (
+        <p className="text-sm text-muted-foreground">Owners always have every permission.</p>
+      )}
       <div className="grid gap-5 md:grid-cols-2">
         {groups.map((g) => (
           <fieldset key={g.label}>
@@ -70,11 +96,19 @@ function RoleEditor({ role, groups, onDone }: { role?: any; groups: { label: str
               {g.permissions.map((p) => {
                 const mine = can(p as Permission);
                 return (
-                  <label key={p} className={cn('flex items-start gap-2 text-sm', (!mine || locked) && 'opacity-60')}>
+                  <label
+                    key={p}
+                    className={cn(
+                      'flex items-start gap-2 text-sm',
+                      (!mine || locked) && 'opacity-60',
+                    )}
+                  >
                     <Checkbox
                       checked={perms.includes(p)}
                       disabled={locked || !mine}
-                      onCheckedChange={(v) => setPerms((ps) => (v ? [...ps, p] : ps.filter((x) => x !== p)))}
+                      onCheckedChange={(v) =>
+                        setPerms((ps) => (v ? [...ps, p] : ps.filter((x) => x !== p)))
+                      }
                       className="mt-0.5"
                     />
                     {LABEL[p] ?? p}
@@ -90,7 +124,11 @@ function RoleEditor({ role, groups, onDone }: { role?: any; groups: { label: str
           <Button variant="outline" onClick={onDone}>
             Cancel
           </Button>
-          <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={name.trim().length < 2 || !perms.length}>
+          <Button
+            onClick={() => save.mutate(undefined)}
+            loading={save.isPending}
+            disabled={name.trim().length < 2 || !perms.length}
+          >
             {role ? 'Save role' : 'Create role'}
           </Button>
         </div>
@@ -105,22 +143,32 @@ function Roles() {
   const { data, isLoading, error, refetch } = useApi<any[]>('/roles');
   const groups = useApi<any[]>('/permissions');
   const [editing, setEditing] = React.useState<any | null | undefined>(undefined);
-  const remove = useAction((id: string) => api(`/roles/${id}`, { method: 'DELETE' }), { success: 'Role deleted', invalidate: [['/roles']] });
+  const remove = useAction((id: string) => api(`/roles/${id}`, { method: 'DELETE' }), {
+    success: 'Role deleted',
+    invalidate: [['/roles']],
+  });
   const manage = can(PERMISSIONS.ROLE_MANAGE);
   return (
     <>
       <PageHeader
         title="Roles"
         description="A role is a set of permissions. Every employee has exactly one role."
-        actions={manage && editing === undefined && (
-          <Button onClick={() => setEditing(null)}>
-            <Plus /> New role
-          </Button>
-        )}
+        actions={
+          manage &&
+          editing === undefined && (
+            <Button onClick={() => setEditing(null)}>
+              <Plus /> New role
+            </Button>
+          )
+        }
       />
       {editing !== undefined && groups.data && (
         <Panel title={editing ? `Edit ${editing.name}` : 'New role'} className="mb-6">
-          <RoleEditor role={editing ?? undefined} groups={groups.data} onDone={() => setEditing(undefined)} />
+          <RoleEditor
+            role={editing ?? undefined}
+            groups={groups.data}
+            onDone={() => setEditing(undefined)}
+          />
         </Panel>
       )}
       <div className="rounded-lg border bg-surface">
@@ -146,7 +194,9 @@ function Roles() {
                       {r.systemKey && <ShieldCheck className="size-3.5 text-muted-foreground" />}
                       {r.name} {r.systemKey && <Badge>Built-in</Badge>}
                     </p>
-                    {r.description && <p className="text-xs text-muted-foreground">{r.description}</p>}
+                    {r.description && (
+                      <p className="text-xs text-muted-foreground">{r.description}</p>
+                    )}
                   </td>
                   <td className="r">{r.permissions.length}</td>
                   <td className="r">{r.members}</td>
@@ -160,7 +210,15 @@ function Roles() {
                           variant="ghost"
                           size="sm"
                           className="text-negative"
-                          onClick={async () => (await confirm({ title: `Delete ${r.name}?`, description: 'Roles with members cannot be deleted. Move members to another role first.', confirmLabel: 'Delete role', destructive: true })) && remove.mutate(r.id)}
+                          onClick={async () =>
+                            (await confirm({
+                              title: `Delete ${r.name}?`,
+                              description:
+                                'Roles with members cannot be deleted. Move members to another role first.',
+                              confirmLabel: 'Delete role',
+                              destructive: true,
+                            })) && remove.mutate(r.id)
+                          }
                         >
                           Delete
                         </Button>

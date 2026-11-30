@@ -1,9 +1,16 @@
 /** Plain, email-client-safe HTML templates. Every interpolated value is escaped. */
 
 const esc = (v: unknown) =>
-  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  String(v ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 
-function layout(title: string, body: string, footer = 'You are receiving this email because of your HisabKhata account.') {
+function layout(
+  title: string,
+  body: string,
+  footer = 'You are receiving this email because of your HisabKhata account.',
+) {
   return `<!doctype html><html><body style="margin:0;background:#f4f6f9;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0f1e3d">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e8ef;border-radius:8px">
@@ -28,22 +35,30 @@ export type TemplateName =
   | 'subscription-expiring'
   | 'payment-confirmation';
 
-export function render(template: TemplateName, d: Record<string, any>): { subject: string; html: string; text: string } {
+export function render(
+  template: TemplateName,
+  d: Record<string, any>,
+): { subject: string; html: string; text: string } {
   switch (template) {
     case 'welcome':
       return {
         subject: 'Welcome to HisabKhata',
         html: layout(
           `Welcome, ${d.name}`,
-          p(`Your business <strong>${esc(d.businessName)}</strong> is ready. Add your products, record a first sale, and your dashboard fills in from there.`) +
-            button(`${d.appUrl}/dashboard`, 'Open dashboard'),
+          p(
+            `Your business <strong>${esc(d.businessName)}</strong> is ready. Add your products, record a first sale, and your dashboard fills in from there.`,
+          ) + button(`${d.appUrl}/dashboard`, 'Open dashboard'),
         ),
         text: `Welcome to HisabKhata, ${d.name}. Open ${d.appUrl}/dashboard`,
       };
     case 'verify-email':
       return {
         subject: 'Confirm your email address',
-        html: layout('Confirm your email', p('Please confirm this is your email address. The link is valid for 24 hours.') + button(d.link, 'Confirm email')),
+        html: layout(
+          'Confirm your email',
+          p('Please confirm this is your email address. The link is valid for 24 hours.') +
+            button(d.link, 'Confirm email'),
+        ),
         text: `Confirm your email: ${d.link}`,
       };
     case 'password-reset':
@@ -51,20 +66,28 @@ export function render(template: TemplateName, d: Record<string, any>): { subjec
         subject: 'Reset your HisabKhata password',
         html: layout(
           'Reset your password',
-          p('We received a request to reset your password. This link expires in 30 minutes. If you did not ask for this, ignore this email.') +
-            button(d.link, 'Choose a new password'),
+          p(
+            'We received a request to reset your password. This link expires in 30 minutes. If you did not ask for this, ignore this email.',
+          ) + button(d.link, 'Choose a new password'),
         ),
         text: `Reset your password: ${d.link}`,
       };
     case 'invite':
       return {
-        subject: `You have been added to ${d.businessName} on HisabKhata`,
+        subject: d.acceptLink
+          ? `You are invited to join ${d.businessName} on HisabKhata`
+          : `You have been added to ${d.businessName} on HisabKhata`,
         html: layout(
           `Join ${d.businessName}`,
           p(`${esc(d.inviterName)} added you as <strong>${esc(d.roleName)}</strong>.`) +
-            (d.link ? p('Set your password to get started:') + button(d.link, 'Set password') : button(`${d.appUrl}/login`, 'Sign in')),
+            (d.link
+              ? p('Set your password to get started:') + button(d.link, 'Set password')
+              : d.acceptLink
+                ? p('Sign in with your existing account to accept or decline:') +
+                  button(d.acceptLink, 'Review invitation')
+                : button(`${d.appUrl}/login`, 'Sign in')),
         ),
-        text: `You were added to ${d.businessName}. ${d.link ?? d.appUrl + '/login'}`,
+        text: `You were invited to ${d.businessName}. ${d.link ?? d.acceptLink ?? d.appUrl + '/login'}`,
       };
     case 'invoice':
       return {
@@ -72,7 +95,9 @@ export function render(template: TemplateName, d: Record<string, any>): { subjec
         html: layout(
           `Invoice ${d.invoiceNo}`,
           p(`Dear ${esc(d.customerName || 'customer')},`) +
-            p(`Please find attached invoice <strong>${esc(d.invoiceNo)}</strong> for <strong>${esc(d.total)}</strong>. Amount due: ${esc(d.due)}.`) +
+            p(
+              `Please find attached invoice <strong>${esc(d.invoiceNo)}</strong> for <strong>${esc(d.total)}</strong>. Amount due: ${esc(d.due)}.`,
+            ) +
             p(`Thank you for your business.<br>${esc(d.businessName)}`),
           `Sent on behalf of ${d.businessName} via HisabKhata.`,
         ),
@@ -93,7 +118,9 @@ export function render(template: TemplateName, d: Record<string, any>): { subjec
             `<table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border-collapse:collapse"><tr style="text-align:left;color:#64748b"><th style="padding:6px 8px">Product</th><th style="padding:6px 8px;text-align:right">In stock</th><th style="padding:6px 8px;text-align:right">Minimum</th></tr>${rows}</table>` +
             button(`${d.appUrl}/inventory?stock=low`, 'Review inventory'),
         ),
-        text: d.items.map((i: any) => `${i.name} (${i.sku}): ${i.stock} / min ${i.minStock}`).join('\n'),
+        text: d.items
+          .map((i: any) => `${i.name} (${i.sku}): ${i.stock} / min ${i.minStock}`)
+          .join('\n'),
       };
     }
     case 'subscription-expiring':
@@ -114,8 +141,9 @@ export function render(template: TemplateName, d: Record<string, any>): { subjec
         subject: `Payment received: ${d.planName} plan`,
         html: layout(
           'Payment confirmed',
-          p(`We received ${esc(d.amount)} for the <strong>${esc(d.planName)}</strong> plan (${esc(d.interval)}). Reference: ${esc(d.reference)}.`) +
-            p(`Your plan is active until ${esc(d.endsAt)}.`),
+          p(
+            `We received ${esc(d.amount)} for the <strong>${esc(d.planName)}</strong> plan (${esc(d.interval)}). Reference: ${esc(d.reference)}.`,
+          ) + p(`Your plan is active until ${esc(d.endsAt)}.`),
         ),
         text: `Payment of ${d.amount} received for ${d.planName}.`,
       };

@@ -509,6 +509,10 @@ export const bn: Dictionary = {
       'Enter a valid phone number (e.g. 01712345678 or +44...)':
         'সঠিক মোবাইল নম্বর লিখুন (যেমন 01712345678)',
       'Invalid email or password': 'ইমেইল বা পাসওয়ার্ড ভুল',
+      'Invalid email or password. After several failed attempts, sign-in pauses for a few minutes.':
+        'ইমেইল বা পাসওয়ার্ড ভুল। অনেকবার ভুল হলে কয়েক মিনিট সাইন-ইন বন্ধ থাকে।',
+      'You are not allowed to give discounts or change the tax rate':
+        'ছাড় দেওয়া বা ট্যাক্স বদলানোর অনুমতি আপনার নেই',
       'An account with this email already exists': 'এই ইমেইলে আগে থেকেই একটি অ্যাকাউন্ট আছে',
       'This account has been disabled': 'এই অ্যাকাউন্টটি বন্ধ করা আছে',
       'This business account is suspended': 'এই ব্যবসার অ্যাকাউন্ট সাময়িকভাবে বন্ধ',

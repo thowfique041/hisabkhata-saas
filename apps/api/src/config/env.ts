@@ -17,6 +17,10 @@ export const envSchema = z
 
     REDIS_URL: z.string().default('redis://localhost:6379'),
     QUEUES_ENABLED: bool.default(true),
+    // Where auth rate-limit counters live. "auto": Redis in production when REDIS_URL points at a
+    // real server, memory otherwise. Memory counters are per instance, so on serverless hosts
+    // (Vercel) they do not hold an attacker back.
+    RATE_LIMIT_STORE: z.enum(['auto', 'redis', 'memory']).default('auto'),
 
     JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
     JWT_ACCESS_TTL: z.string().default('15m'),
@@ -45,6 +49,17 @@ export const envSchema = z
 
     // Number of reverse proxies in front of the API (Render = 1; Vercel rewrite + Render = 2).
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+    // Swagger UI at /api/docs. Off in production unless turned on explicitly.
+    API_DOCS_ENABLED: z
+      .union([z.boolean(), z.string()])
+      .optional()
+      .transform((v) =>
+        v === undefined
+          ? undefined
+          : typeof v === 'boolean'
+            ? v
+            : ['1', 'true', 'yes'].includes(v.toLowerCase()),
+      ),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
   })
   .superRefine((env, ctx) => {

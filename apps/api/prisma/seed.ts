@@ -83,6 +83,22 @@ async function main() {
     });
   }
 
+  // Built-in Manager roles keep the discount ability they had before it became a permission.
+  // Runs only while no Manager role has it yet, so an owner who later removes it is not overridden.
+  const managersWithDiscount = await prisma.rolePermission.count({
+    where: { permissionKey: PERMISSIONS.SALE_DISCOUNT, role: { systemKey: 'MANAGER' } },
+  });
+  if (managersWithDiscount === 0) {
+    const managers = await prisma.role.findMany({
+      where: { systemKey: 'MANAGER' },
+      select: { id: true },
+    });
+    await prisma.rolePermission.createMany({
+      data: managers.map((r) => ({ roleId: r.id, permissionKey: PERMISSIONS.SALE_DISCOUNT })),
+      skipDuplicates: true,
+    });
+  }
+
   // ---- plans
   for (const p of PLANS) {
     await prisma.subscriptionPlan.upsert({
@@ -101,10 +117,14 @@ async function main() {
   const { AuthService } = await import('../src/modules/auth/auth.service');
   const auth = app.get(AuthService);
   const adminEmail = (process.env.SEED_SUPERADMIN_EMAIL ?? 'admin@hisabkhata.local').toLowerCase();
-  // Never fall back to a well-known password in production.
+  // The well-known dev password is only used on a developer machine or in tests. An unset or
+  // unexpected NODE_ENV (for example a hosted build step) never falls back to it.
+  const isLocalEnv =
+    !process.env.VERCEL &&
+    !process.env.RENDER &&
+    (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test');
   const adminPassword =
-    process.env.SEED_SUPERADMIN_PASSWORD ??
-    (process.env.NODE_ENV === 'production' ? undefined : 'Admin12345');
+    process.env.SEED_SUPERADMIN_PASSWORD ?? (isLocalEnv ? 'Admin12345' : undefined);
   const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (!adminPassword) {
     console.log('SEED_SUPERADMIN_PASSWORD not set: skipping super admin creation.');
@@ -120,7 +140,12 @@ async function main() {
     });
     console.log(`Super admin created: ${adminEmail}`);
   } else if (!existingAdmin.isSuperAdmin) {
-    await prisma.user.update({ where: { id: existingAdmin.id }, data: { isSuperAdmin: true } });
+    // Never promote an existing account: anyone can register any email address without proving
+    // they own it, so an account that already holds this address may belong to an attacker.
+    console.warn(
+      `An account with ${adminEmail} already exists and is not a platform admin. ` +
+        'It was NOT promoted. Pick another SEED_SUPERADMIN_EMAIL, or promote it by hand after checking who owns it.',
+    );
   }
 
   const demoDefault = process.env.NODE_ENV === 'production' ? 'false' : 'true';
